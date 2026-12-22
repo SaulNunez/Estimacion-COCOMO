@@ -1,8 +1,8 @@
 import sys
-from PyQt5.QtWidgets import (QApplication, QDialog, QWidget, QPushButton, QDialogButtonBox, QLabel, QGroupBox,
-                             QFormLayout, QSpinBox, QHBoxLayout, QComboBox, QListWidget, QVBoxLayout, QFileDialog, QListWidgetItem, QRadioButton, QButtonGroup, QGroupBox)
-from PyQt5.QtGui import QIcon, QFont
-from PyQt5.QtCore import pyqtSlot, Qt
+from PyQt6.QtWidgets import (QApplication, QDialog, QWidget, QPushButton, QDialogButtonBox, QLabel, QGroupBox,
+                             QFormLayout, QSpinBox, QHBoxLayout, QComboBox, QListWidget, QVBoxLayout, QFileDialog, QListWidgetItem, QRadioButton, QButtonGroup, QGroupBox, QMessageBox)
+from PyQt6.QtGui import QIcon, QFont
+from PyQt6.QtCore import pyqtSlot, Qt
 #from enum import Enum
 from cocomo import Cocomo
 from cocomo_model import CocomoModel
@@ -30,8 +30,8 @@ class CocomoView(QWidget):
                 key, self.lenguajes_programacion_proyecto_listwidget)
             # item = QListWidgetItem()
             # item.setText(key)
-            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
-            item.setCheckState(Qt.Unchecked)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Unchecked)
             # self.lenguajes_programacion_proyecto_listwidget.addItem(item)
         self.lenguajes_programacion_proyecto_listwidget.itemChanged.connect(
             self.definir_lenguaje_programacion)
@@ -96,7 +96,7 @@ class CocomoView(QWidget):
         for label in Cocomo.preguntas_grado_total_influencia:
             sb = QSpinBox()
             sb.setMinimum(0)
-            sb.setMaximum(5)
+            sb.setMaximum(Cocomo.influencia_maxima)
             sb.valueChanged.connect(self.establecer_gti)
             layout.addRow(QLabel(label), sb)
             self.respuesta_spinbox.append(sb)
@@ -114,11 +114,12 @@ class CocomoView(QWidget):
             cb = QComboBox()
             for value in Cocomo.conductores_coste_fae[label]:
                 cb.addItem(value)
-            cb.currentIndexChanged.connect(self.establecer_valor_fae)
             # Aesthetics, hacer que la primera opción estándar para todos y más importante, sana
-            index = cb.findText('Nominal', Qt.MatchFixedString)
+            index = cb.findText('Nominal', Qt.MatchFlag.MatchFixedString)
             if index >= 0:
                 cb.setCurrentIndex(index)
+            # Conectar al final, durante la construcción todavía no hay modelo
+            cb.currentIndexChanged.connect(self.establecer_valor_fae)
             layout.addRow(QLabel(label), cb)
             self.fae_combobox[label] = cb
 
@@ -136,26 +137,26 @@ class CocomoView(QWidget):
         layout = QFormLayout()
 
         self.entradas = QSpinBox()
-        self.entradas.setMinimum(0)
-        self.entradas.valueChanged.connect(self.cambio_datos_sistema)
         self.salidas = QSpinBox()
-        self.salidas.setMinimum(0)
-        self.salidas.valueChanged.connect(self.cambio_datos_sistema)
         self.peticiones = QSpinBox()
-        self.peticiones.setMinimum(0)
-        self.peticiones.valueChanged.connect(self.cambio_datos_sistema)
         self.archivos = QSpinBox()
-        self.archivos.setMinimum(0)
-        self.archivos.valueChanged.connect(self.cambio_datos_sistema)
         self.interfaces = QSpinBox()
-        self.interfaces.setMinimum(0)
-        self.interfaces.valueChanged.connect(self.cambio_datos_sistema)
+        self.complejidad_combobox = {}
 
-        layout.addRow(QLabel('Entradas'), self.entradas)
-        layout.addRow(QLabel('Salidas'), self.salidas)
-        layout.addRow(QLabel('Peticiones'), self.peticiones)
-        layout.addRow(QLabel('Archivos'), self.archivos)
-        layout.addRow(QLabel('Interfaces'), self.interfaces)
+        for componente in Cocomo.pesos_pf:
+            sb = getattr(self, componente)
+            sb.setRange(0, Cocomo.cantidad_maxima)
+            sb.valueChanged.connect(self.cambio_datos_sistema)
+            cb = QComboBox()
+            for complejidad in Cocomo.Complejidad:
+                cb.addItem(complejidad.name)
+            cb.setCurrentText(Cocomo.Complejidad.MEDIO.name)
+            cb.currentIndexChanged.connect(self.cambio_datos_sistema)
+            self.complejidad_combobox[componente] = cb
+            fila = QHBoxLayout()
+            fila.addWidget(sb)
+            fila.addWidget(cb)
+            layout.addRow(QLabel(componente.capitalize()), fila)
 
         self.formGroupBox3.setLayout(layout)
 
@@ -202,7 +203,7 @@ class CocomoView(QWidget):
             sp.setValue(0)
         for comboboxes_dict in self.fae_combobox:
             index = self.fae_combobox[comboboxes_dict].findText(
-                'Nominal', Qt.MatchFixedString)
+                'Nominal', Qt.MatchFlag.MatchFixedString)
             if index >= 0:
                 self.fae_combobox[comboboxes_dict].setCurrentIndex(index)
         self.entradas.setValue(0)
@@ -210,15 +211,14 @@ class CocomoView(QWidget):
         self.peticiones.setValue(0)
         self.archivos.setValue(0)
         self.interfaces.setValue(0)
+        for cb in self.complejidad_combobox.values():
+            cb.setCurrentText(Cocomo.Complejidad.MEDIO.name)
+        self.seleccionar_radio(self.modelo_groupbox, Cocomo.Modelo.BASICO.name)
+        self.seleccionar_radio(self.tipo_groupbox, Cocomo.Tipo.ORGANICO.name)
 
         for index in range(self.lenguajes_programacion_proyecto_listwidget.count()):
             self.lenguajes_programacion_proyecto_listwidget.item(
-                index).setCheckState(Qt.Unchecked)
-        
-        self.esfuerzo_label = QLabel("0")
-        self.tiempo_desarrollo_label = QLabel("0")
-        self.pr_label = QLabel("0")
-        self.kloc_label = QLabel("0")
+                index).setCheckState(Qt.CheckState.Unchecked)
 
         self.controller.reestablecer_modelo()
 
@@ -251,32 +251,86 @@ class CocomoView(QWidget):
 
     def calcular_pf(self):
         self.controller.calcularPf(self.entradas.value(), self.salidas.value(
-        ), self.peticiones.value(), self.archivos.value(), self.interfaces.value())
+        ), self.peticiones.value(), self.archivos.value(), self.interfaces.value(),
+            {componente: Cocomo.Complejidad[cb.currentText()]
+             for componente, cb in self.complejidad_combobox.items()})
 
     def salvar(self):
-        options = QFileDialog.Options()
-        fileName, _ = QFileDialog.getSaveFileName(
-            self, "Salvar modelo actual", "", "JSON Files (*.json);;All Files (*)", options=options)
-        self.controller.abrir(fileName)
+        dialogo = QFileDialog(
+            self, "Salvar modelo actual", "", "JSON Files (*.json);;All Files (*)")
+        dialogo.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
+        # El diálogo agrega la extensión antes de preguntar si se sobrescribe
+        dialogo.setDefaultSuffix("json")
+        if dialogo.exec():
+            self.controller.salvar(dialogo.selectedFiles()[0])
+
+    def seleccionar_radio(self, groupbox, nombre):
+        for radio in groupbox.findChildren(QRadioButton):
+            if radio.text() == nombre:
+                radio.setChecked(True)
+
+    def radio_seleccionado(self, groupbox):
+        for radio in groupbox.findChildren(QRadioButton):
+            if radio.isChecked():
+                return radio.text()
+
+    def obtener_datos(self):
+        """Datos capturados, en el formato de cocomo_archivo."""
+        return {
+            'tipo': self.radio_seleccionado(self.tipo_groupbox),
+            'modelo': self.radio_seleccionado(self.modelo_groupbox),
+            'lenguajes': self.lenguajes_seleccionados(),
+            'datos_sistema': {
+                componente: {
+                    'cantidad': getattr(self, componente).value(),
+                    'complejidad': cb.currentText()
+                } for componente, cb in self.complejidad_combobox.items()
+            },
+            'grado_total_influencia': [sb.value() for sb in self.respuesta_spinbox],
+            'conductores_coste': {
+                conductor: cb.currentText() for conductor, cb in self.fae_combobox.items()
+            }
+        }
+
+    def aplicar_datos(self, datos):
+        """Los datos deben estar validados. Cada cambio recalcula el modelo."""
+        self.seleccionar_radio(self.tipo_groupbox, datos['tipo'])
+        self.seleccionar_radio(self.modelo_groupbox, datos['modelo'])
+        for index in range(self.lenguajes_programacion_proyecto_listwidget.count()):
+            item = self.lenguajes_programacion_proyecto_listwidget.item(index)
+            item.setCheckState(Qt.CheckState.Checked if item.text() in datos['lenguajes']
+                               else Qt.CheckState.Unchecked)
+        for componente, valores in datos['datos_sistema'].items():
+            getattr(self, componente).setValue(valores['cantidad'])
+            self.complejidad_combobox[componente].setCurrentText(valores['complejidad'])
+        for sb, valor in zip(self.respuesta_spinbox, datos['grado_total_influencia']):
+            sb.setValue(valor)
+        for conductor, valor in datos['conductores_coste'].items():
+            self.fae_combobox[conductor].setCurrentText(valor)
+
+    def mostrar_error(self, mensaje, detalle):
+        QMessageBox.warning(self, self.windowTitle(), f'{mensaje}:\n{detalle}')
 
     def mostrar_calculos_cocomo(self, esfuerzo, tiempo_desarrollo, personal, pr, loc, pf, di):
         self.esfuerzo_label.setText(str(esfuerzo))
         self.tiempo_desarrollo_label.setText(str(tiempo_desarrollo))
-        self.pr_label.setText(str(personal))
+        self.pr_label.setText(str(pr))
         self.kloc_label.setText(str(loc / 1000))
         self.personal_label.setText(str(personal))
         self.pf_label.setText(str(pf))
         self.di_label.setText(str(di))
 
-    def definir_lenguaje_programacion(self, item):
+    def lenguajes_seleccionados(self):
         lenguajes = []
 
         for index in range(self.lenguajes_programacion_proyecto_listwidget.count()):
-            if self.lenguajes_programacion_proyecto_listwidget.item(index).checkState() == Qt.Checked:
+            if self.lenguajes_programacion_proyecto_listwidget.item(index).checkState() == Qt.CheckState.Checked:
                 lenguajes.append(
                     self.lenguajes_programacion_proyecto_listwidget.item(index).text())
-        print(lenguajes)
-        self.controller.definir_lenguaje_programacion(lenguajes)
+        return lenguajes
+
+    def definir_lenguaje_programacion(self, item):
+        self.controller.definir_lenguaje_programacion(self.lenguajes_seleccionados())
 
     def cambiar_tipo(self, tipo):
         pass
@@ -285,7 +339,7 @@ class CocomoView(QWidget):
         pass
 
     def abrir(self):
-        options = QFileDialog.Options()
-        fileName, _ = QFileDialog.getSaveFileName(
-            self, "Salvar modelo actual", "", "JSON Files (*.json);;All Files (*)", options=options)
-        self.controller.abrir(fileName)
+        fileName, _ = QFileDialog.getOpenFileName(
+            self, "Cargar modelo", "", "JSON Files (*.json);;All Files (*)")
+        if fileName:
+            self.controller.abrir(fileName)
