@@ -17,6 +17,9 @@ class Cocomo():
         MEDIO = 2
         COMPLEJO = 3
 
+    cantidad_maxima = 9999
+    influencia_maxima = 5
+
     #Pesos de los puntos de función sin ajustar
     pesos_pf = {
         'entradas': {Complejidad.SIMPLE: 3, Complejidad.MEDIO: 4, Complejidad.COMPLEJO: 6},
@@ -155,19 +158,19 @@ class Cocomo():
             'Nominal':1.00,
             'Alto':1.15,
             'Muy Alto':1.30,
-            'Extremandamente Alto':1.65
+            'Extremadamente Alto':1.65
         },
-        'Restricciones del teimpo de ejecución':{
+        'Restricciones del tiempo de ejecución':{
             'Nominal':1.00,
             'Alto':1.11,
             'Muy Alto':1.30,
-            'Extremandamente Alto':1.66
+            'Extremadamente Alto':1.66
         },
         'Restricciones del almacenamiento principal': {
             'Nominal':1.00,
             'Alto':1.06,
             'Muy Alto':1.21,
-            'Extremandamente Alto':1.56
+            'Extremadamente Alto':1.56
         },
         'Volatilidad de la máquina virtual':{
             'Bajo':0.87,
@@ -202,7 +205,7 @@ class Cocomo():
             'Alto':0.86,
             'Muy Alto':0.70
         },
-        'Experiencia en S.O utlizado':{
+        'Experiencia en S.O utilizado':{
             'Muy Bajo':1.21,
             'Bajo':1.10,
             'Nominal':1.00,

@@ -1,5 +1,6 @@
 import sys
 from PyQt6.QtWidgets import QApplication
+import cocomo_archivo
 from cocomo_model import CocomoModel
 from cocomo_view import CocomoView
 
@@ -41,12 +42,18 @@ class CocomoController():
             entradas, salidas, peticiones, archivos, interfaces, complejidades)
 
     def salvar(self, fileName):
-        # with open(fileName, "w") as write_file:
-        #    json.dump(model, write_file)
-        pass
+        try:
+            cocomo_archivo.guardar(fileName, self.view.obtener_datos())
+        except OSError as error:
+            self.view.mostrar_error('No se pudo guardar el archivo', error)
 
     def abrir(self, fileName):
-        pass
+        try:
+            datos = cocomo_archivo.cargar(fileName)
+        except (OSError, ValueError) as error:
+            self.view.mostrar_error('No se pudo cargar el archivo', error)
+        else:
+            self.view.aplicar_datos(datos)
 
     def definir_lenguaje_programacion(self, lenguajes):
         self.modelo.establecer_lenguajes(lenguajes)
