@@ -114,11 +114,12 @@ class CocomoView(QWidget):
             cb = QComboBox()
             for value in Cocomo.conductores_coste_fae[label]:
                 cb.addItem(value)
-            cb.currentIndexChanged.connect(self.establecer_valor_fae)
             # Aesthetics, hacer que la primera opción estándar para todos y más importante, sana
             index = cb.findText('Nominal', Qt.MatchFixedString)
             if index >= 0:
                 cb.setCurrentIndex(index)
+            # Conectar al final, durante la construcción todavía no hay modelo
+            cb.currentIndexChanged.connect(self.establecer_valor_fae)
             layout.addRow(QLabel(label), cb)
             self.fae_combobox[label] = cb
 
@@ -136,26 +137,26 @@ class CocomoView(QWidget):
         layout = QFormLayout()
 
         self.entradas = QSpinBox()
-        self.entradas.setMinimum(0)
-        self.entradas.valueChanged.connect(self.cambio_datos_sistema)
         self.salidas = QSpinBox()
-        self.salidas.setMinimum(0)
-        self.salidas.valueChanged.connect(self.cambio_datos_sistema)
         self.peticiones = QSpinBox()
-        self.peticiones.setMinimum(0)
-        self.peticiones.valueChanged.connect(self.cambio_datos_sistema)
         self.archivos = QSpinBox()
-        self.archivos.setMinimum(0)
-        self.archivos.valueChanged.connect(self.cambio_datos_sistema)
         self.interfaces = QSpinBox()
-        self.interfaces.setMinimum(0)
-        self.interfaces.valueChanged.connect(self.cambio_datos_sistema)
+        self.complejidad_combobox = {}
 
-        layout.addRow(QLabel('Entradas'), self.entradas)
-        layout.addRow(QLabel('Salidas'), self.salidas)
-        layout.addRow(QLabel('Peticiones'), self.peticiones)
-        layout.addRow(QLabel('Archivos'), self.archivos)
-        layout.addRow(QLabel('Interfaces'), self.interfaces)
+        for componente in Cocomo.pesos_pf:
+            sb = getattr(self, componente)
+            sb.setRange(0, 9999)
+            sb.valueChanged.connect(self.cambio_datos_sistema)
+            cb = QComboBox()
+            for complejidad in Cocomo.Complejidad:
+                cb.addItem(complejidad.name)
+            cb.setCurrentText(Cocomo.Complejidad.MEDIO.name)
+            cb.currentIndexChanged.connect(self.cambio_datos_sistema)
+            self.complejidad_combobox[componente] = cb
+            fila = QHBoxLayout()
+            fila.addWidget(sb)
+            fila.addWidget(cb)
+            layout.addRow(QLabel(componente.capitalize()), fila)
 
         self.formGroupBox3.setLayout(layout)
 
@@ -210,15 +211,17 @@ class CocomoView(QWidget):
         self.peticiones.setValue(0)
         self.archivos.setValue(0)
         self.interfaces.setValue(0)
+        for cb in self.complejidad_combobox.values():
+            cb.setCurrentText(Cocomo.Complejidad.MEDIO.name)
+        for groupbox, valor in ((self.modelo_groupbox, Cocomo.Modelo.BASICO),
+                                (self.tipo_groupbox, Cocomo.Tipo.ORGANICO)):
+            for radio in groupbox.findChildren(QRadioButton):
+                if radio.text() == valor.name:
+                    radio.setChecked(True)
 
         for index in range(self.lenguajes_programacion_proyecto_listwidget.count()):
             self.lenguajes_programacion_proyecto_listwidget.item(
                 index).setCheckState(Qt.Unchecked)
-        
-        self.esfuerzo_label = QLabel("0")
-        self.tiempo_desarrollo_label = QLabel("0")
-        self.pr_label = QLabel("0")
-        self.kloc_label = QLabel("0")
 
         self.controller.reestablecer_modelo()
 
@@ -251,7 +254,9 @@ class CocomoView(QWidget):
 
     def calcular_pf(self):
         self.controller.calcularPf(self.entradas.value(), self.salidas.value(
-        ), self.peticiones.value(), self.archivos.value(), self.interfaces.value())
+        ), self.peticiones.value(), self.archivos.value(), self.interfaces.value(),
+            {componente: Cocomo.Complejidad[cb.currentText()]
+             for componente, cb in self.complejidad_combobox.items()})
 
     def salvar(self):
         options = QFileDialog.Options()
@@ -262,7 +267,7 @@ class CocomoView(QWidget):
     def mostrar_calculos_cocomo(self, esfuerzo, tiempo_desarrollo, personal, pr, loc, pf, di):
         self.esfuerzo_label.setText(str(esfuerzo))
         self.tiempo_desarrollo_label.setText(str(tiempo_desarrollo))
-        self.pr_label.setText(str(personal))
+        self.pr_label.setText(str(pr))
         self.kloc_label.setText(str(loc / 1000))
         self.personal_label.setText(str(personal))
         self.pf_label.setText(str(pf))
@@ -275,7 +280,6 @@ class CocomoView(QWidget):
             if self.lenguajes_programacion_proyecto_listwidget.item(index).checkState() == Qt.Checked:
                 lenguajes.append(
                     self.lenguajes_programacion_proyecto_listwidget.item(index).text())
-        print(lenguajes)
         self.controller.definir_lenguaje_programacion(lenguajes)
 
     def cambiar_tipo(self, tipo):

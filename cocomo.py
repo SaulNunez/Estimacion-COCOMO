@@ -12,6 +12,20 @@ class Cocomo():
         INTERMEDIO = 2
         AVANZADO = 3
 
+    class Complejidad(Enum):
+        SIMPLE = 1
+        MEDIO = 2
+        COMPLEJO = 3
+
+    #Pesos de los puntos de función sin ajustar
+    pesos_pf = {
+        'entradas': {Complejidad.SIMPLE: 3, Complejidad.MEDIO: 4, Complejidad.COMPLEJO: 6},
+        'salidas': {Complejidad.SIMPLE: 4, Complejidad.MEDIO: 5, Complejidad.COMPLEJO: 7},
+        'peticiones': {Complejidad.SIMPLE: 3, Complejidad.MEDIO: 4, Complejidad.COMPLEJO: 6},
+        'archivos': {Complejidad.SIMPLE: 7, Complejidad.MEDIO: 10, Complejidad.COMPLEJO: 15},
+        'interfaces': {Complejidad.SIMPLE: 5, Complejidad.MEDIO: 7, Complejidad.COMPLEJO: 10}
+    }
+
     constantes = {
         Modelo.BASICO : {
             Tipo.ORGANICO : {
@@ -30,7 +44,7 @@ class Cocomo():
                 'a':3.60,
                 'b':1.20,
                 'c':2.50,
-                'd':0.33
+                'd':0.32
             }
         },
         Modelo.INTERMEDIO : {
@@ -54,8 +68,8 @@ class Cocomo():
             }
         },
         Modelo.AVANZADO : {
-            #Nota, estos valores no esta verificados
-            #Solo estan puestos para evitar fallas en ejecución
+            #El modelo detallado parte de las ecuaciones del intermedio. Aquí no se
+            #aplican los multiplicadores por fase, así que da el mismo resultado
             Tipo.ORGANICO : {
                 'a':3.20,
                 'b':1.05,
@@ -122,7 +136,7 @@ class Cocomo():
     ]
 
     conductores_coste_fae = {
-        'Flexibilidad requerida del software': {
+        'Fiabilidad requerida del software': {
             'Muy Bajo':0.75,
             'Bajo':0.88,
             'Nominal':1.00,
