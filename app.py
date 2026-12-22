@@ -1,5 +1,5 @@
 import sys
-from PyQt5.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication
 from cocomo_model import CocomoModel
 from cocomo_view import CocomoView
 
@@ -54,4 +54,4 @@ class CocomoController():
 if __name__ == '__main__':
     app = QApplication(sys.argv)
     ccm = CocomoController()
-    sys.exit(app.exec_())
+    sys.exit(app.exec())

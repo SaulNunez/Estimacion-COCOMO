@@ -4,8 +4,8 @@ import os
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import pytest
-from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import QApplication, QRadioButton
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QApplication, QRadioButton
 
 from app import CocomoController
 
@@ -24,8 +24,8 @@ def vista(qapp):
 
 def marcar_lenguaje(vista, nombre):
     lista = vista.lenguajes_programacion_proyecto_listwidget
-    item, = lista.findItems(nombre, Qt.MatchExactly)
-    item.setCheckState(Qt.Checked)
+    item, = lista.findItems(nombre, Qt.MatchFlag.MatchExactly)
+    item.setCheckState(Qt.CheckState.Checked)
 
 
 def elegir(groupbox, nombre):

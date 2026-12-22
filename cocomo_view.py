@@ -1,8 +1,8 @@
 import sys
-from PyQt5.QtWidgets import (QApplication, QDialog, QWidget, QPushButton, QDialogButtonBox, QLabel, QGroupBox,
+from PyQt6.QtWidgets import (QApplication, QDialog, QWidget, QPushButton, QDialogButtonBox, QLabel, QGroupBox,
                              QFormLayout, QSpinBox, QHBoxLayout, QComboBox, QListWidget, QVBoxLayout, QFileDialog, QListWidgetItem, QRadioButton, QButtonGroup, QGroupBox)
-from PyQt5.QtGui import QIcon, QFont
-from PyQt5.QtCore import pyqtSlot, Qt
+from PyQt6.QtGui import QIcon, QFont
+from PyQt6.QtCore import pyqtSlot, Qt
 #from enum import Enum
 from cocomo import Cocomo
 from cocomo_model import CocomoModel
@@ -30,8 +30,8 @@ class CocomoView(QWidget):
                 key, self.lenguajes_programacion_proyecto_listwidget)
             # item = QListWidgetItem()
             # item.setText(key)
-            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
-            item.setCheckState(Qt.Unchecked)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Unchecked)
             # self.lenguajes_programacion_proyecto_listwidget.addItem(item)
         self.lenguajes_programacion_proyecto_listwidget.itemChanged.connect(
             self.definir_lenguaje_programacion)
@@ -115,7 +115,7 @@ class CocomoView(QWidget):
             for value in Cocomo.conductores_coste_fae[label]:
                 cb.addItem(value)
             # Aesthetics, hacer que la primera opción estándar para todos y más importante, sana
-            index = cb.findText('Nominal', Qt.MatchFixedString)
+            index = cb.findText('Nominal', Qt.MatchFlag.MatchFixedString)
             if index >= 0:
                 cb.setCurrentIndex(index)
             # Conectar al final, durante la construcción todavía no hay modelo
@@ -203,7 +203,7 @@ class CocomoView(QWidget):
             sp.setValue(0)
         for comboboxes_dict in self.fae_combobox:
             index = self.fae_combobox[comboboxes_dict].findText(
-                'Nominal', Qt.MatchFixedString)
+                'Nominal', Qt.MatchFlag.MatchFixedString)
             if index >= 0:
                 self.fae_combobox[comboboxes_dict].setCurrentIndex(index)
         self.entradas.setValue(0)
@@ -221,7 +221,7 @@ class CocomoView(QWidget):
 
         for index in range(self.lenguajes_programacion_proyecto_listwidget.count()):
             self.lenguajes_programacion_proyecto_listwidget.item(
-                index).setCheckState(Qt.Unchecked)
+                index).setCheckState(Qt.CheckState.Unchecked)
 
         self.controller.reestablecer_modelo()
 
@@ -259,10 +259,9 @@ class CocomoView(QWidget):
              for componente, cb in self.complejidad_combobox.items()})
 
     def salvar(self):
-        options = QFileDialog.Options()
         fileName, _ = QFileDialog.getSaveFileName(
-            self, "Salvar modelo actual", "", "JSON Files (*.json);;All Files (*)", options=options)
-        self.controller.abrir(fileName)
+            self, "Salvar modelo actual", "", "JSON Files (*.json);;All Files (*)")
+        self.controller.salvar(fileName)
 
     def mostrar_calculos_cocomo(self, esfuerzo, tiempo_desarrollo, personal, pr, loc, pf, di):
         self.esfuerzo_label.setText(str(esfuerzo))
@@ -277,7 +276,7 @@ class CocomoView(QWidget):
         lenguajes = []
 
         for index in range(self.lenguajes_programacion_proyecto_listwidget.count()):
-            if self.lenguajes_programacion_proyecto_listwidget.item(index).checkState() == Qt.Checked:
+            if self.lenguajes_programacion_proyecto_listwidget.item(index).checkState() == Qt.CheckState.Checked:
                 lenguajes.append(
                     self.lenguajes_programacion_proyecto_listwidget.item(index).text())
         self.controller.definir_lenguaje_programacion(lenguajes)
@@ -289,7 +288,6 @@ class CocomoView(QWidget):
         pass
 
     def abrir(self):
-        options = QFileDialog.Options()
-        fileName, _ = QFileDialog.getSaveFileName(
-            self, "Salvar modelo actual", "", "JSON Files (*.json);;All Files (*)", options=options)
+        fileName, _ = QFileDialog.getOpenFileName(
+            self, "Cargar modelo", "", "JSON Files (*.json);;All Files (*)")
         self.controller.abrir(fileName)

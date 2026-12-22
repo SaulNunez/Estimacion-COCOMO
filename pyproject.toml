@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Estimación de proyectos de software con el modelo COCOMO y puntos de función"
 requires-python = ">=3.10"
 dependencies = [
-    "pyqt5>=5.15.11",
+    "pyqt6>=6.12.2",
 ]
 
 [tool.uv]
